@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - run: go version
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "These files need gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - run: go vet ./...
+
+      # Includes TestEmbeddedTableMatchesDataFile, which checks the embedded table against
+      # data/bcp-1871-lessons.tsv and that file against blood-lectionary's SHA-256.
+      - run: go test -race ./...
+
+      - run: go build ./...
+
+      - name: CLI smoke test
+        run: |
+          go build -o lectionary ./cmd/lectionary
+          sh tools/smoke.sh ./lectionary
