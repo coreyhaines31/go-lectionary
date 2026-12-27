@@ -1,0 +1,5 @@
+/lectionary
+/cmd/lectionary/lectionary
+*.exe
+*.test
+*.out
